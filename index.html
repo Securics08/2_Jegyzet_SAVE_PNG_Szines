@@ -3,10 +3,18 @@
 /* KÜLÖN MENTÉS FÁJLONKÉNT: a mentés és a beállítások a HTML fájl nevéhez kötődnek.
    Ha átnevezed (pl. 1.html), az új névnek saját, üres mentése és beállítása lesz. */
 (function(){
-  var BASE="NEONREPO2026",ID=BASE;
+  /* A böngésző letöltési számozása ("név (3).html", "név - Másolat.html") NEM számít: ugyanaz a repó marad.
+     A repó neve kézzel is átállítható (a fejlécben a 🗂 REPO gomb). */
+  var BASE="NEONREPO2026",ID=BASE,RAWF="",LABEL="",DEFLABEL="",MAPKEY="";
+  function norm(fn){var n=String(fn||"").replace(/\.html?$/i,"");
+    for(var i=0;i<4;i++)n=n.replace(/\s*\(\d+\)\s*$/,"").replace(/\s*-\s*(?:copy|másolat|masolat|kópia)(?:\s*\(\d+\))?\s*$/i,"").replace(/\s+copy(?:\s+\d+)?\s*$/i,"");
+    return n.trim()}
+  var rls0=null;try{rls0=window.localStorage}catch(e){}
   try{var w=window,pid=null;try{if(w.parent&&w.parent!==w&&w.parent.__SEPID)pid=w.parent.__SEPID}catch(e){}
-    if(pid)ID=pid;else{var n="";try{if(location.protocol!=="about:"&&location.protocol!=="blob:"&&location.protocol!=="data:")n=decodeURIComponent((location.pathname||"").split("/").pop()||"")}catch(e){}
-      ID=BASE+(n?"@"+n:"")}
+    if(pid)ID=pid;else{try{if(location.protocol!=="about:"&&location.protocol!=="blob:"&&location.protocol!=="data:")RAWF=decodeURIComponent((location.pathname||"").split("/").pop()||"")}catch(e){}
+      DEFLABEL=norm(RAWF);LABEL=DEFLABEL;
+      if(DEFLABEL){MAPKEY="NEONREPO_MAP@"+DEFLABEL;try{var mv=rls0&&rls0.getItem(MAPKEY);if(mv&&String(mv).trim())LABEL=String(mv).trim()}catch(e){}}
+      ID=BASE+(LABEL?"@"+LABEL+".html":"")}
     w.__SEPID=ID}catch(e){}
   var P="["+ID+"]::",ls=null,mem={};
   try{ls=window.localStorage;ls.getItem("__t")}catch(e){ls=null}
@@ -18,6 +26,7 @@
     key:function(i){var a=ls?ks().map(function(k){return k.slice(P.length)}):Object.keys(mem);return a[i]!==undefined?a[i]:null},
     get length(){return ks().length}};
   try{Object.defineProperty(window,"localStorage",{value:w2,configurable:true})}catch(e){}
+  try{window.__NEONREPO={id:ID,base:BASE,label:LABEL||DEFLABEL||"repo",defLabel:DEFLABEL||"repo",file:RAWF,mapKey:MAPKEY,rawLS:ls,rawIDB:window.indexedDB,sfx:"__"+ID}}catch(e){}
   try{var idb=window.indexedDB;if(idb){var sfx="__"+ID;
     Object.defineProperty(window,"indexedDB",{value:{
       open:function(n,v){return idb.open(n+sfx,v)},
@@ -47,7 +56,8 @@ html,body{width:100vw;height:100vh;background:#000!important;margin:0!important;
 #sidebarResizer:hover::after, #sidebarResizer.dragging::after{opacity:1;box-shadow:0 0 6px #00ff00}
 .folder-title{padding:16px;text-align:center;color:#00ffff;font-size:18px;font-weight:900}
 .storage{padding:0 12px 8px;color:#00ffff;font-size:13px;font-weight:900}
-.progress{margin:8px 12px;height:10px;background:#222;border-radius:5px;overflow:hidden}
+.progress{position:relative;margin:8px 12px;height:24px;background:#1a1a1a;border:1px solid #333;border-radius:12px;overflow:hidden}
+.progress-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;pointer-events:none;font-family:monospace;letter-spacing:.5px}
 .progress-bar{transition:width 0.4s, background 0.4s} .progress-bar{height:100%;background:linear-gradient(90deg,#00ff00,#00ffff);width:0%;transition:0.3s}
 .count{padding:8px 12px;color:#00ff00;font-size:12px;font-weight:900}
 .project-name{margin:12px;background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:12px;color:#fff;width:calc(100% - 24px);outline:none}
@@ -273,6 +283,8 @@ body{display:flex !important;flex-direction:column !important}
 .btn-exp{background:#8800ff;border:1px solid #aa00ff !important;color:#fff}
 .btn-seq{background:#00104a !important;color:#00f6ff !important;border:1px solid #0a3a8a !important}
 .btn-edge{background:linear-gradient(180deg,#ff0000,#cc0000) !important;border:2px solid #ff3333 !important;color:#fff !important;box-shadow:0 0 12px #ff0000aa}
+.repo-badge{cursor:pointer;display:inline-block;padding:4px 10px;margin-right:6px;border:1px solid #00f6ff;border-radius:6px;color:#00f6ff;font-size:12px;font-family:monospace;box-shadow:0 0 8px #00f6ff66;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.btn-imp-old{background:#003344 !important;border:1px solid #00f6ff !important;color:#00f6ff !important}
 .btn-reset{background:#660000 !important;border:1px solid #ff0000 !important;color:#fff !important}
 .btn-gh{background:#8800ff;color:#fff}
 .btn-exp-all{background:#00cc00 !important;border:2px solid #00ff00 !important;color:#000 !important;box-shadow:0 0 12px #00ff00aa}
@@ -304,8 +316,8 @@ body{display:flex !important;flex-direction:column !important}
 <div class="main">
 <div class="sidebar">
 <div class="folder-title">📁 Bálint Antal Alap Neon Repo 03  Szinkalkulator 8 szin</div>
-<div class="storage" id="storageText">TÁRHELY: 0.00 MB / 500 MB</div>
-<div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+<div class="storage" id="storageText">TÁRHELY: 0.00 MB / 500 MB  (0.0%)</div>
+<div class="progress"><div class="progress-bar" id="progressBar"></div><div class="progress-label" id="progressLabel">0.0%  •  0.00 MB</div></div>
 <div class="count">📦 TÁROLT KÓDOK: <span id="countText">0 db • 0 char</span></div>
 <input class="project-name" id="projectName" placeholder="Projekt neve...">
 <div class="project-list" id="projectList"><div class="empty-msg">Nincs projekt - RESET után üres</div></div>
@@ -313,7 +325,7 @@ body{display:flex !important;flex-direction:column !important}
 <div class="bottom-block">
 <div class="toolbar"><button class="btn-save" onclick="saveCurrent()">MENTÉS + JSON</button><button class="btn-new" onclick="newProject()">ÚJ</button><button class="btn-del" onclick="deleteProject()">TÖRÖL</button></div>
 <div class="toolbar"><button class="btn-imp" onclick="importJson()">IMPORT</button><button class="btn-exp" onclick="exportData()">EXPORT</button><button class="btn-seq" onclick="numberUnnumbered()">🔢 SORSZÁMOZ</button></div>
-<div class="toolbar"><button class="btn-edge" onclick="clearRepo()">💥 RESET REPO</button><button class="btn-reset" onclick="resetAll()">RENDSZER RESET</button><button class="btn-gh" onclick="window.open('https://github.com','_blank')">GitHub</button></div>
+<div class="toolbar"><span id="repoBadge" class="repo-badge" onclick="openRepoPicker()" title="Kattints: repó név kézi beállítása / váltás">🗂 …</span><button class="btn-edge" onclick="resetThisRepo()" title="Csak EZT a repót törli – a többi Neon Repo érintetlen marad">💥 RESET EZT A REPÓT</button><button class="btn-imp-old" onclick="importSharedStore()" title="A régi, közös tárban lévő projektek átemelése ebbe a repóba">📥 Régi közös tár</button><button class="btn-reset" onclick="resetAll()">RENDSZER RESET</button><button class="btn-gh" onclick="window.open('https://github.com','_blank')">GitHub</button></div>
 <div class="toolbar" style="border-top:2px solid #00ff00; padding-top:6px; margin-top:4px;"><button class="btn-exp-all" onclick="exportAllJson()">💾 EXPORT MIND</button><button class="btn-imp-all" onclick="importAllJson()">📥 IMPORT MIND</button><button class="btn-mega" onclick="exportMegaJSON()">☁️ MEGA JSON</button></div>
 </div>
 
@@ -463,18 +475,29 @@ let currentColor='#00ff00';
 let exportMode='all';
 /* ===== TÁROLÁS: mint a 2-es repo (IndexedDB "projects" store, keyPath "id" + localStorage tartalék) ===== */
 const REPO_NO=1;
-const DB_NAME='NeonRepoV5_T0';
+/* ===== EGYÉNI TÁR: minden Neon Repo fájl a SAJÁT helye (útvonal + fájlnév) alapján külön tárat kap ===== */
+function repoHash(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h.toString(36);}
+const REPO_PATH=(function(){try{return decodeURIComponent(location.pathname||'')||location.href;}catch(e){return location.pathname||'repo';}})();
+const REPO_FILE=(REPO_PATH.split(/[\/\\]/).pop()||'repo');
+const NR=window.__NEONREPO||{label:'repo',defLabel:'repo',mapKey:'',rawLS:null,rawIDB:null,sfx:''};
+const REPO_ID=NR.label;
+const REPO_NS='R_'+repoHash(REPO_PATH);
+const OLD_PATH_DB='NeonRepoV6_'+REPO_NS;   /* előző verzió: útvonal-alapú tár (ugyanazon a néven) */
+const DB_NAME='NeonRepoV6_main';
 const STORE='projects';
-const LS_KEY='NeonRepoV5_LS_T0';
+const LS_KEY='NeonRepoV6_LS_main';
+const LS_MIG='NeonRepoV6_MIG_main';
+const LS_CUR='NeonRepoV6_CUR_main';
+const LS_COL='NeonRepoV6_COL_main';
+/* a régi, MINDEN repó által közösen használt tárak – csak kézi átemeléssel (📥 gomb) */
+const SHARED_DB='NeonRepoV5_T0';
+const SHARED_LS='NeonRepoV5_LS_T0';
 const LEGACY_DB='neonRepoDB_final_fixed';
 const LEGACY_LS='neon_final_projects';
-const LS_MIG='NeonRepoV5_T0_MIGRATED';
-const LS_CUR='neon_final_cur';
-const LS_COL='neon_final_col';
 const neonColors=['#00f6ff', '#ffaa00', '#ff00ff', '#ffff00', '#00ff88', '#ff4400', '#00ff00', '#ff00aa', '#00aaff', '#aaff00', '#ff6600', '#66ff00', '#ff0066', '#0066ff', '#ff8800', '#88ff00'];
 const J_REPOS=100;
-const J_LIST_KEYS=['data','projects','items','files','list','records','entries','projektek','codes'];
-const J_CODE_KEYS=['code','html','content','source','src','text','body','value','htmlContent','fileContent','data'];
+const J_LIST_KEYS=['data','projects','items','files','list','records','entries','projektek','codes','notes','snippets','results','rows','documents','docs','pages','templates','sablonok','mentesek','mentések','elemek','fajlok','fájlok'];
+const J_CODE_KEYS=['code','html','content','source','src','text','body','value','htmlContent','fileContent','htmlCode','codeText','sourceCode','markup','kod','kód','tartalom','szoveg','szöveg','script','data'];
 let _jIdSeq=0;
 let _idb=null, _initP=Promise.resolve(), _pChain=Promise.resolve(), _dirty=false;
 
@@ -550,17 +573,66 @@ function jExtractGroups(p){
     if(Array.isArray(v)&&v.some(x=>x&&typeof x==='object')) add(null,v);
   });
   if(groups.length) return groups;
+  jDeepLists(p,0).forEach(a=>add(null,a));
+  if(groups.length) return groups;
+  /* {"név":"<html>...", "név2":"..."} – kulcs = név, érték = kód */
+  const ks=Object.keys(p);
+  if(ks.length&&ks.every(k=>typeof p[k]==='string')&&ks.some(k=>/[<{;]/.test(p[k]))){
+    add(null,ks.map(k=>({name:k,code:p[k]})));return groups;
+  }
   add(null,[p]);
   return groups;
 }
 
+/* Megengedő JSON-olvasó: kommentek, záró vesszők, JS-be csomagolás (const x = ...;), NDJSON, egymás után fűzött objektumok */
+function jStripLoose(t){
+  let o='',i=0,q=null;
+  while(i<t.length){
+    const c=t[i],n=t[i+1];
+    if(q){o+=c;if(c==='\\'){o+=n||'';i+=2;continue;}if(c===q)q=null;i++;continue;}
+    if(c==='"'||c==="'"||c==='`'){q=c;o+=c;i++;continue;}
+    if(c==='/'&&n==='/'){while(i<t.length&&t[i]!=='\n')i++;continue;}
+    if(c==='/'&&n==='*'){i+=2;while(i<t.length&&!(t[i]==='*'&&t[i+1]==='/'))i++;i+=2;continue;}
+    o+=c;i++;
+  }
+  return o.replace(/,\s*([\]}])/g,'$1');
+}
+function jSplitConcat(t){
+  const parts=[];let depth=0,start=-1,q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){if(c==='\\'){i++;continue;}if(c==='"')q=false;continue;}
+    if(c==='"'){q=true;continue;}
+    if(c==='{'||c==='['){if(depth===0)start=i;depth++;}
+    else if(c==='}'||c===']'){depth--;if(depth===0&&start>=0){parts.push(t.slice(start,i+1));start=-1;}}
+  }
+  return parts;
+}
 function jParseText(text){
-  text=String(text).replace(/^﻿/,'').trim();
+  text=String(text).replace(/^\uFEFF/,'').trim();
   try{return JSON.parse(text);}catch(e){
     const lines=text.split(/\r?\n/).filter(l=>l.trim());
     if(lines.length>1){try{return lines.map(l=>JSON.parse(l));}catch(_){}}
+    let t=text.replace(/^\s*(?:export\s+default\s+|module\.exports\s*=\s*|(?:const|let|var|window\.)\s*[\w$.]*\s*=\s*)/,'').replace(/;\s*$/,'');
+    const s1=t.indexOf('{'),s2=t.indexOf('[');const st=[s1,s2].filter(x=>x>=0);
+    if(st.length) t=t.slice(Math.min.apply(null,st));
+    try{return JSON.parse(t);}catch(_){}
+    const loose=jStripLoose(t);
+    try{return JSON.parse(loose);}catch(_){}
+    try{const parts=jSplitConcat(loose);if(parts.length>1) return parts.map(p=>JSON.parse(p));}catch(_){}
     throw e;
   }
+}
+/* mélyen beágyazott projektlisták keresése (pl. {backup:{repo:{data:[...]}}}) */
+function jDeepLists(o,depth,out){
+  out=out||[];
+  if(depth>6||!o||typeof o!=='object') return out;
+  if(Array.isArray(o)){
+    if(o.some(x=>x&&typeof x==='object'&&!Array.isArray(x)&&jPickCode(x)!==null)){out.push(o);return out;}
+    o.forEach(x=>jDeepLists(jMaybeParse(x),depth+1,out));return out;
+  }
+  Object.keys(o).forEach(k=>jDeepLists(jMaybeParse(o[k]),depth+1,out));
+  return out;
 }
 
 const J_NUMRE=/^(\d+)_+/;
@@ -656,7 +728,7 @@ async function jLoadFiles(files){
       if(isHtml) groups=[{repo:null,items:[{code:t,name:base}]}];
       else{
         let p,parsed=true;
-        try{p=jParseText(t);}catch(e){ if(/^[\[{]/.test(t)) throw e; parsed=false; }
+        try{p=jParseText(t);}catch(e){ parsed=false; if(/^[\[{]/.test(t)) errs.push(f.name+': sérült JSON ('+e.message+') – szövegként importálva'); }
         groups=parsed?jExtractGroups(p):[{repo:null,items:[{code:t,name:base}]}];
       }
       let total=0;groups.forEach(g=>total+=g.items.length);
@@ -772,8 +844,19 @@ async function initStore(){
   let merged=false;
   const addUnseen=arr=>arr.forEach(x=>{const n=toItem(x);if(!n) return;const k=jItemKey(n);if(seen.has(k)) return;seen.add(k);items.push(n);merged=true;});
   try{const a=JSON.parse(localStorage.getItem(LS_KEY)||'[]');if(Array.isArray(a)) addUnseen(a);}catch(e){}
-  let mig=false;try{mig=localStorage.getItem(LS_MIG)==='1';}catch(e){}
-  if(!mig){addUnseen(await readLegacy());try{localStorage.setItem(LS_MIG,'1');}catch(e){}}
+  /* nincs automatikus átemelés a közös tárból → minden repó csak a saját adatait mutatja */
+  /* az előző verzió tárait (ugyanezen repónév alatt, útvonal-alapú) egyszer átveszi */
+  try{
+    let om=false;try{om=localStorage.getItem(LS_MIG+'_v6r')==='1';}catch(e){}
+    if(!om&&indexedDB.databases){
+      const l=await indexedDB.databases();
+      for(const x of l){
+        if(!x.name||x.name===DB_NAME||x.name.indexOf('NeonRepoV6_R_')!==0) continue;
+        const od=await idbOpen(x.name);if(od){try{addUnseen(await idbGetAll(od));}catch(e){}try{od.close();}catch(e){}}
+      }
+      try{localStorage.setItem(LS_MIG+'_v6r','1');}catch(e){}
+    }
+  }catch(e){}
   /* ami közben a memóriában keletkezett, azt nem veszítjük el */
   projects.forEach(p=>{const k=jItemKey(p);if(!seen.has(k)){seen.add(k);items.push(p);merged=true;}});
   const ids=new Set();
@@ -932,28 +1015,34 @@ function render(){
     let totalChar=projects.reduce(function(a,b){ return a+(b.charCount||0); },0);
     countEl.textContent=projects.length+' db • '+totalChar+' char';
   }
-  let storageEl=document.getElementById('storageText');
-  if(storageEl){
-    let kb=(JSON.stringify(projects).length/1024).toFixed(1);
-    storageEl.textContent='TÁRHELY: '+kb+' KB / 500 MB';
-  }
-  let bar=document.getElementById('progressBar');
-  if(bar){ 
-    let pct=Math.min(100, (JSON.stringify(projects).length/5000000)*100); 
-    bar.style.width=pct+'%';
-    // SZÍN LOGIKA: sok szabadhely zöld, közepes sárga, kevés piros
-    let freePct=100-pct;
-    if(freePct>60){
-      bar.style.background='linear-gradient(90deg,#00ff00,#00cc00)';
-      bar.style.backgroundColor='#00ff00';
-    } else if(freePct>20){
-      bar.style.background='linear-gradient(90deg,#ffcc00,#ffaa00)';
-      bar.style.backgroundColor='#ffcc00';
-    } else {
-      bar.style.background='linear-gradient(90deg,#ff0000,#cc0000)';
-      bar.style.backgroundColor='#ff0000';
+  updateStorageMeter();
+}
+/* ===== TÁRHELY-KIJELZŐ: valós bájtméret (UTF-8) a 500 MB-os kerethez ===== */
+const STORAGE_LIMIT_MB=500;
+let _stTimer=null;
+function updateStorageMeter(){
+  clearTimeout(_stTimer);
+  _stTimer=setTimeout(function(){
+    let bytes=0;
+    try{ bytes=new Blob([JSON.stringify(projects)]).size; }catch(e){ try{bytes=JSON.stringify(projects).length;}catch(_){} }
+    const mb=bytes/1048576;
+    const pct=Math.min(100,(mb/STORAGE_LIMIT_MB)*100);
+    const txt=mb.toFixed(2)+' MB / '+STORAGE_LIMIT_MB+' MB  ('+pct.toFixed(1)+'%)';
+    const storageEl=document.getElementById('storageText');
+    if(storageEl){ storageEl.textContent='TÁRHELY: '+txt; storageEl.title='Szabad: '+(STORAGE_LIMIT_MB-mb).toFixed(2)+' MB  •  '+bytes.toLocaleString('hu-HU')+' bájt'; }
+    const bar=document.getElementById('progressBar');
+    const lab=document.getElementById('progressLabel');
+    if(bar){
+      bar.style.width=(pct>0&&pct<0.6?0.6:pct)+'%';
+      let c1,c2;
+      if(pct<50){c1='#00ff00';c2='#00cc44';}
+      else if(pct<=70){c1='#ffee00';c2='#ffaa00';}
+      else{c1='#ff2a2a';c2='#cc0000';}
+      bar.style.background='linear-gradient(90deg,'+c1+','+c2+')';
+      bar.style.boxShadow='0 0 12px '+c1+'aa';
     }
-  }
+    if(lab) lab.textContent=pct.toFixed(1)+'%  •  '+mb.toFixed(2)+' MB';
+  },60);
 }
 function selectProject(id){
   currentId=id;
@@ -1302,13 +1391,13 @@ async function importFiles(files,confirmFirst){
     }
     if(confirmFirst){
       const repos={};out.forEach(function(x){repos[x.repo||0]=1;});
-      if(!confirm('Importálod?\n'+Object.keys(repos).length+' repo-csoport, összesen '+out.length+' projekt\nEz hozzáadja a meglévőkhöz, nem törli! (Azonos nevű+tartalmú projektet kihagyja; a repo-számoktól függetlenül mind az 1-es repóba kerül.)')) return;
+      if(!confirm('Importálod?\n'+Object.keys(repos).length+' repo-csoport, összesen '+out.length+' projekt\nEz hozzáadja a meglévőkhöz, nem törli! (Azonos nevű+tartalmú projektet kihagyja; a repo-számoktól függetlenül mind EBBE a repóba kerül.)')) return;
     }
     const res=addItems(out.map(function(x){return x.item;}));
     render();
     await saveDB();
     if(res.added===1) selectProject(res.list[0].id);
-    let msg='✅ Import kész: '+res.added+' db új projekt (1-es repo)';
+    let msg='✅ Import kész: '+res.added+' db új projekt ('+REPO_ID+')';
     if(res.skipped) msg+='\nKihagyva (már létezett): '+res.skipped;
     if(errs.length) msg+='\n\nHibás fájl(ok):\n'+errs.join('\n');
     alert(msg);
@@ -1318,28 +1407,125 @@ function importJson(){jPickFiles(function(files){return importFiles(files,false)
 function importAllJson(){jPickFiles(function(files){return importFiles(files,true);});}
 
 /* ===== EXPORT ===== */
-function exportData(){
-  if(!projects.length){alert('Nincs mentett adat!');return;}
-  const now=new Date();const pad=function(n){return String(n).padStart(2,'0');};
-  const dateStr=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
-  const timeStr=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
-  const baseName=document.getElementById('projectName').value.trim().replace(/^\d+_+/,'')||('Repo'+REPO_NO+'_Export');
-  let name=prompt('Export fájl neve (név_dátum_idő):',REPO_NO+'_'+baseName.replace(/\s+/g,'_')+'_'+jStamp());
-  if(!name) return;
-  if(!name.endsWith('.json')) name+='.json';
-  const data=projects.slice().sort(function(a,b){return (Number(a.id)||0)-(Number(b.id)||0);});
-  downloadFile(JSON.stringify({exportName:name,exportDate:dateStr,exportTime:timeStr,exportDateTime:now.toLocaleString('hu-HU'),repo:REPO_NO,count:data.length,data:data},null,2),name);
+/* ===== EXPORT: részletes neon export-ablak + részletes JSON ===== */
+function jFmtSize(bytes){return bytes>=1048576?(bytes/1048576).toFixed(2)+' MB':(bytes/1024).toFixed(1)+' kB';}
+function jBytes(str){try{return new Blob([str]).size;}catch(e){return String(str).length;}}
+function jExportSummary(data){
+  const colors={};let totalBytes=0,totalChars=0;
+  const list=data.map(function(p){
+    const code=p.code||'';const by=jBytes(code);totalBytes+=by;totalChars+=code.length;
+    const col=String(p.color||'#00ff00').toLowerCase();
+    if(!colors[col]) colors[col]={count:0,bytes:0,label:(typeof colorLabels!=='undefined'&&colorLabels[col])||colorLabels&&colorLabels[col.toUpperCase()]||''};
+    colors[col].count++;colors[col].bytes+=by;
+    return {name:p.name||p.fileName||'Névtelen',color:col,time:p.time||'',chars:code.length,size:jFmtSize(by),bytes:by};
+  });
+  const times=data.map(function(p){return Number(p.id)||0;}).filter(function(x){return x>1e12&&x<4e12;});
+  return {projectCount:data.length,totalChars:totalChars,totalBytes:totalBytes,totalSize:jFmtSize(totalBytes),
+    colorCount:Object.keys(colors).length,colors:colors,
+    oldest:data.length?(data[0].time||''):'',newest:data.length?(data[data.length-1].time||''):'',
+    projectList:list};
 }
-function exportAllJson(){
-  if(!projects.length){alert('Nincs mit exportálni!');return;}
-  const now=new Date();const pad=function(n){return String(n).padStart(2,'0');};
-  const dateStr=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
-  const timeStr=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
-  let name=prompt('Teljes export neve (a 2-es repo „MIND A 100 IMPORT” is be tudja olvasni):','1-es_repo_ALL_'+jStamp());
-  if(!name) return;
-  if(!name.endsWith('.json')) name+='.json';
+function jExportDialog(opt){
+  return new Promise(function(resolve){
+    if(!document.getElementById('jexpStyle')){
+      const st=document.createElement('style');st.id='jexpStyle';
+      st.textContent=[
+      '.jexp-ov{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px}',
+      '.jexp{width:min(620px,100%);max-height:92vh;display:flex;flex-direction:column;background:#0b0b0b;border:2px solid #00f6ff;border-radius:18px;padding:22px 24px;box-shadow:0 0 28px #00f6ff66,inset 0 0 18px #00f6ff1a;font-family:Segoe UI,system-ui,sans-serif;color:#ddd}',
+      '.jexp h3{margin:0 0 16px;color:#00f6ff;font-size:19px;font-weight:900;letter-spacing:.3px;text-shadow:0 0 10px #00f6ff88}',
+      '.jexp input{width:100%;box-sizing:border-box;background:#050505;border:1.5px solid #00f6ff;border-radius:10px;color:#00f6ff;font-size:16px;padding:12px 14px;outline:none;box-shadow:0 0 10px #00f6ff33}',
+      '.jexp input:focus{box-shadow:0 0 14px #00f6ff88}',
+      '.jexp .cnt{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:10px;border:2px solid #ff00ff;border-radius:12px;background:#1a0018;color:#ff00ff;font-weight:900;font-size:15px;letter-spacing:.5px;text-shadow:0 0 10px #ff00ffaa;box-shadow:0 0 16px #ff00ff66,inset 0 0 12px #ff00ff22}',
+      '.jexp .cnt b{font-size:30px;color:#ffff00;text-shadow:0 0 12px #ffff00,0 0 4px #ffff00;line-height:1}',
+      '.jexp .inf{margin:12px 0 6px;font-size:12.5px;line-height:1.5;color:#9a9a9a;font-family:Consolas,monospace}',
+      '.jexp .inf b{color:#e8e8e8;font-weight:700}',
+      '.jexp .cols{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}',
+      '.jexp .chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:800;font-family:Consolas,monospace;background:#111}',
+      '.jexp .chip i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}',
+      '.jexp .lst{flex:1;min-height:60px;max-height:230px;overflow:auto;border:1px solid #222;border-radius:10px;background:#060606;margin:6px 0 4px}',
+      '.jexp .row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #161616;font-size:12.5px}',
+      '.jexp .row:last-child{border-bottom:none}',
+      '.jexp .row i{width:9px;height:9px;border-radius:50%;flex-shrink:0;box-shadow:0 0 5px currentColor;background:currentColor}',
+      '.jexp .row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}',
+      '.jexp .row .m{color:#777;font-family:Consolas,monospace;font-size:11px;white-space:nowrap}',
+      '.jexp .btns{display:flex;gap:14px;margin-top:16px}',
+      '.jexp .btns button{flex:1;padding:13px;border-radius:12px;font-size:15px;font-weight:900;cursor:pointer;letter-spacing:.5px}',
+      '.jexp .cn{background:#222;border:1.5px solid #555;color:#ccc}',
+      '.jexp .cn:hover{background:#2c2c2c}',
+      '.jexp .ok{background:#00f6ff;border:1.5px solid #00f6ff;color:#000;box-shadow:0 0 14px #00f6ff88}',
+      '.jexp .ok:hover{box-shadow:0 0 22px #00f6ffcc}'
+      ].join('\n');
+      document.head.appendChild(st);
+    }
+    const S=opt.summary;
+    const esc=jEsc;
+    const ov=document.createElement('div');ov.className='jexp-ov';
+    const chips=Object.keys(S.colors).sort(function(a,b){return S.colors[b].count-S.colors[a].count;}).map(function(c){
+      const o=S.colors[c];return '<span class="chip" style="color:'+esc(c)+';border-color:'+esc(c)+'"><i></i>'+esc(o.label||c)+' = '+o.count+' db • '+jFmtSize(o.bytes)+'</span>';}).join('');
+    const rows=S.projectList.map(function(p){
+      return '<div class="row" style="color:'+esc(p.color)+'"><i></i><span class="n">'+esc(p.name)+'</span><span class="m">'+esc(p.size)+' • '+p.chars.toLocaleString('hu-HU')+' char'+(p.time?' • '+esc(p.time):'')+'</span></div>';}).join('');
+    ov.innerHTML='<div class="jexp" role="dialog" aria-modal="true">'+
+      '<h3>📤 '+esc(opt.title)+'</h3>'+
+      '<input id="jexpName" value="'+esc(opt.defaultName)+'" spellcheck="false">'+
+      '<div class="cnt">📦 JSON-BA MENTETT FÁJLOK: <b>'+S.projectCount+'</b> DB</div>'+
+      '<div class="inf">'+
+        'Fájl: <b id="jexpFile"></b><br>'+
+        'Repo: <b>'+esc(REPO_ID)+'</b> • '+esc(REPO_FILE)+'<br>'+
+        'MENTÉS: <b>'+S.projectCount+' db</b> projekt lesz exportálva<br>'+
+        'Tartalom: <b>'+S.projectCount+' db • '+S.totalSize+'</b> összesen • '+S.totalChars.toLocaleString('hu-HU')+' karakter<br>'+
+        'Színek szerint: <b>'+S.colorCount+' szín</b>'+(S.oldest?'<br>Legrégebbi: '+esc(S.oldest)+' • Legújabb: '+esc(S.newest):'')+
+        (opt.extra?'<br>'+opt.extra:'')+
+      '</div>'+
+      '<div class="cols">'+chips+'</div>'+
+      '<div class="lst">'+rows+'</div>'+
+      '<div class="btns"><button class="cn" id="jexpCancel">MÉGSE</button><button class="ok" id="jexpOk">EXPORT</button></div>'+
+    '</div>';
+    document.body.appendChild(ov);
+    const inp=ov.querySelector('#jexpName'),fl=ov.querySelector('#jexpFile');
+    const fix=function(){let n=inp.value.trim().replace(/[\\\/:*?"<>|]+/g,'_').replace(/\.json$/i,'').replace(/[_\s]*\(\d+\s*db\)\s*$/i,'');if(!n) return '';return n+'_('+S.projectCount+' db).json';};
+    const upd=function(){fl.textContent=fix()||'(adj meg nevet)';};upd();
+    inp.addEventListener('input',upd);
+    const close=function(v){document.removeEventListener('keydown',key,true);try{ov.remove();}catch(e){}resolve(v);};
+    const key=function(e){if(e.key==='Escape'){e.preventDefault();close(null);}else if(e.key==='Enter'&&document.activeElement===inp){e.preventDefault();ok();}};
+    const ok=function(){const n=fix();if(!n){inp.focus();return;}close(n);};
+    document.addEventListener('keydown',key,true);
+    ov.querySelector('#jexpCancel').onclick=function(){close(null);};
+    ov.querySelector('#jexpOk').onclick=ok;
+    ov.addEventListener('mousedown',function(e){if(e.target===ov) close(null);});
+    setTimeout(function(){inp.focus();inp.select();},30);
+  });
+}
+function jExportMeta(name,now,data,S){
+  const pad=function(n){return String(n).padStart(2,'0');};
+  return {exportName:name,
+    darabszam:'('+data.length+' db)',
+    exportDate:now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()),
+    exportTime:pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds()),
+    exportDateTime:now.toLocaleString('hu-HU'),
+    repo:REPO_NO,repoFile:REPO_FILE,repoId:REPO_ID,
+    count:data.length,totalSize:S.totalSize,totalBytes:S.totalBytes,totalChars:S.totalChars,
+    summary:{colorCount:S.colorCount,colors:S.colors,oldest:S.oldest,newest:S.newest,projectList:S.projectList}};
+}
+async function exportData(){
+  if(!projects.length){alert('Nincs mentett adat!');return;}
   const data=projects.slice().sort(function(a,b){return (Number(a.id)||0)-(Number(b.id)||0);});
-  downloadFile(JSON.stringify({version:'V12-ALL-100',exportName:name,exportDate:dateStr,exportTime:timeStr,exportDateTime:now.toLocaleString('hu-HU'),totalRepos:1,totalCount:data.length,repos:[{repo:REPO_NO,count:data.length,data:data}]},null,2),name);
+  const S=jExportSummary(data);
+  const baseName=document.getElementById('projectName').value.trim().replace(/^\d+_+/,'')||(REPO_ID+'_Export');
+  const name=await jExportDialog({title:'EXPORT JSON – '+S.projectCount+' PROJEKT',defaultName:baseName.replace(/\s+/g,'_')+'_'+jStamp(),summary:S});
+  if(!name) return;
+  const now=new Date();
+  const out=jExportMeta(name,now,data,S);out.data=data;
+  downloadFile(JSON.stringify(out,null,2),name);
+}
+async function exportAllJson(){
+  if(!projects.length){alert('Nincs mit exportálni!');return;}
+  const data=projects.slice().sort(function(a,b){return (Number(a.id)||0)-(Number(b.id)||0);});
+  const S=jExportSummary(data);
+  const name=await jExportDialog({title:'EXPORT MIND – TELJES REPO',defaultName:REPO_ID+'_ALL_'+jStamp(),summary:S,extra:'Formátum: <b>V12-ALL-100</b> (a „MIND A 100 IMPORT” is beolvassa)'});
+  if(!name) return;
+  const now=new Date();
+  const out=Object.assign({version:'V12-ALL-100'},jExportMeta(name,now,data,S),{totalRepos:1,totalCount:data.length,repos:[{repo:REPO_NO,repoFile:REPO_FILE,count:data.length,data:data}]});
+  downloadFile(JSON.stringify(out,null,2),name);
 }
 
 /* ===== SORSZÁMOZ: a lista aljától (01) felfelé folyamatos, azonos név = azonos szám ===== */
@@ -1484,12 +1670,14 @@ function runCode(){
 function safeCopy(){ copyCode(); }
 function edgeMode(){ alert('EDGE mód: ha file:// -ként nyitod, a preview nem megy. Használd http:// -n keresztül (Live Server)'); }
 function resetAll(){
-  if(!confirm('RENDSZER RESET? Minden törlődik (az 1-es repo adatai is)!')) return;
+  if(!confirm('RENDSZER RESET? EBBEN a repóban MINDEN törlődik, a régi közös tárral együtt!\n(Ha csak ezt a repót akarod üríteni, a 💥 RESET EZT A REPÓT gombot használd.)')) return;
   projects=[]; currentId=null;
   try{
     let keys=[];
     for(let i=0;i<localStorage.length;i++){ keys.push(localStorage.key(i)); }
     keys.forEach(k=>{ if(k && (k.startsWith('neon_') || k.startsWith('NeonRepoV5_T0'))) localStorage.removeItem(k); });
+    localStorage.removeItem(SHARED_LS);
+    localStorage.removeItem(LS_COL);
     localStorage.removeItem(LS_KEY);
     localStorage.removeItem(LS_MIG);
     localStorage.removeItem(LEGACY_LS);
@@ -1499,7 +1687,7 @@ function resetAll(){
   }catch(e){ console.error(e); }
   try{ if(_idb){ _idb.close(); _idb=null; } }catch(e){}
   try{
-    [DB_NAME,LEGACY_DB,'neonRepo','neonRepoDB'].forEach(dbName=>{
+    [DB_NAME,SHARED_DB,LEGACY_DB,'neonRepo','neonRepoDB'].forEach(dbName=>{
       try{
         let req=indexedDB.deleteDatabase(dbName);
         req.onsuccess=function(){ console.log('DB törölve:',dbName); };
@@ -1514,6 +1702,122 @@ function resetAll(){
   render();
   setTimeout(()=>{ location.reload(); }, 600);
 }
+/* csak az aktuális repó saját tárát törli */
+function resetThisRepo(){
+  if(!confirm('💥 RESET: "'+REPO_ID+'"\n\nCsak EZ a repó törlődik ('+projects.length+' projekt). A többi Neon Repo adatai megmaradnak.\nNEM VISSZAVONHATÓ! Folytatod?')) return;
+  projects=[];currentId=null;_dirty=false;
+  try{[LS_KEY,LS_MIG,LS_CUR,LS_COL].forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{if(_idb){_idb.close();_idb=null;}}catch(e){}
+  const done=()=>setTimeout(()=>location.reload(),300);
+  try{const r=indexedDB.deleteDatabase(DB_NAME);r.onsuccess=done;r.onerror=done;r.onblocked=done;}catch(e){done();}
+  try{document.getElementById('codeEditor').value='';document.getElementById('projectName').value='';const fr=document.getElementById('previewFrame');if(fr) fr.srcdoc='';render();}catch(e){}
+}
+/* a régi közös tár (és a még régebbi 1-es repo tár) kézi átemelése ebbe a repóba */
+async function readShared(){
+  const out=[];
+  try{const a=JSON.parse(localStorage.getItem(SHARED_LS)||'[]');if(Array.isArray(a)) a.forEach(x=>out.push(x));}catch(e){}
+  try{
+    let exists=true;
+    if(indexedDB.databases){const l=await indexedDB.databases();exists=l.some(x=>x.name===SHARED_DB);}
+    if(exists){
+      const d=await idbOpen(SHARED_DB);
+      if(d){try{(await idbGetAll(d)).forEach(x=>out.push(x));}catch(e){}try{d.close();}catch(e){}}
+    }
+  }catch(e){}
+  (await readLegacy()).forEach(x=>out.push(x));
+  return out;
+}
+async function importSharedStore(){
+  await _initP;
+  const arr=(await readShared()).map(toItem).filter(Boolean);
+  if(!arr.length){alert('A régi közös tárban nincs projekt.');return;}
+  if(!confirm('A régi közös tárban '+arr.length+' projekt van.\nÁtemeled őket ebbe a repóba ("'+REPO_ID+'")?\n(A már meglévőket nem duplázza.)')) return;
+  const r=addItems(arr);
+  render();saveDB();
+  alert('Átemelve: '+r.added+' projekt'+(r.skipped?' ('+r.skipped+' már megvolt)':'')+'.');
+}
+/* ===== REPÓ NÉV: kézi beállítás / váltás / átmásolás (a nyers, nem szűrt tárat nézi) ===== */
+function rawIdbOpen(name){
+  return new Promise(res=>{try{const r=NR.rawIDB.open(name);r.onupgradeneeded=e=>{try{e.target.transaction.abort();}catch(_){}};
+    r.onsuccess=e=>res(e.target.result);r.onerror=()=>res(null);r.onblocked=()=>res(null);}catch(e){res(null);}});
+}
+function rawGetAll(d){return new Promise(res=>{try{if(!d.objectStoreNames.contains(STORE)) return res([]);const r=d.transaction(STORE,'readonly').objectStore(STORE).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([]);}catch(e){res([]);}});}
+async function listRepoStores(){
+  const groups={};
+  if(!NR.rawIDB||!NR.rawIDB.databases) return [];
+  let l=[];try{l=await NR.rawIDB.databases();}catch(e){return [];}
+  for(const x of l){
+    const m=String(x.name||'').match(/^(NeonRepoV[56]_[^_].*?)__NEONREPO2026@(.+?)(?:\.html?)?$/i);
+    if(!m) continue;
+    const label=m[2];
+    const d=await rawIdbOpen(x.name);let items=[];
+    if(d){items=await rawGetAll(d);try{d.close();}catch(e){}}
+    const g=groups[label]||(groups[label]={label:label,dbs:[],items:[]});
+    g.dbs.push(x.name);items.forEach(it=>g.items.push(it));
+  }
+  return Object.values(groups).map(g=>{const k=new Set();g.items=g.items.map(toItem).filter(Boolean).filter(it=>{const kk=jItemKey(it);if(k.has(kk))return false;k.add(kk);return true;});g.count=g.items.length;return g;})
+    .sort((a,b)=>(a.label===REPO_ID?-1:b.label===REPO_ID?1:0)||b.count-a.count);
+}
+async function openRepoPicker(){
+  if(document.getElementById('rpOv')) return;
+  if(!document.getElementById('rpStyle')){
+    const st=document.createElement('style');st.id='rpStyle';
+    st.textContent='.rp-ov{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px}'+
+    '.rp{width:min(600px,100%);max-height:90vh;display:flex;flex-direction:column;background:#0b0b0b;border:2px solid #00f6ff;border-radius:18px;padding:22px 24px;box-shadow:0 0 28px #00f6ff66;font-family:Segoe UI,system-ui,sans-serif;color:#ccc}'+
+    '.rp h3{margin:0 0 6px;color:#00f6ff;font-size:19px;font-weight:900;text-shadow:0 0 10px #00f6ff88}'+
+    '.rp p{margin:0 0 12px;font-size:12.5px;color:#8a8a8a;line-height:1.5}.rp p b{color:#ffff00}'+
+    '.rp input{width:100%;box-sizing:border-box;background:#050505;border:1.5px solid #00f6ff;border-radius:10px;color:#00f6ff;font-size:16px;padding:11px 14px;outline:none}'+
+    '.rp .lst{margin:12px 0 4px;max-height:270px;overflow:auto;border:1px solid #222;border-radius:10px;background:#060606}'+
+    '.rp .row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #161616;font-size:13px}'+
+    '.rp .row:last-child{border-bottom:none}.rp .row.cur{background:#002a2e}'+
+    '.rp .row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#e8e8e8}'+
+    '.rp .row .c{color:#ff00ff;font-weight:900;font-family:Consolas,monospace;white-space:nowrap;text-shadow:0 0 6px #ff00ff88}'+
+    '.rp .row button{background:#111;border:1.5px solid #00f6ff;color:#00f6ff;border-radius:8px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer}'+
+    '.rp .row button.cp{border-color:#ffaa00;color:#ffaa00}'+
+    '.rp .btns{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}.rp .btns button{flex:1;padding:12px;border-radius:12px;font-size:14px;font-weight:900;cursor:pointer}'+
+    '.rp .cn{background:#222;border:1.5px solid #555;color:#ccc}.rp .ok{background:#00f6ff;border:1.5px solid #00f6ff;color:#000;box-shadow:0 0 14px #00f6ff88}'+
+    '.rp .df{background:#111;border:1.5px solid #888;color:#bbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
+    document.head.appendChild(st);
+  }
+  const ov=document.createElement('div');ov.className='rp-ov';ov.id='rpOv';
+  ov.innerHTML='<div class="rp"><h3>🗂 REPÓ NÉV (azonosító)</h3>'+
+    '<p>Ez a név dönti el, melyik mentést tölti be ez a fájl. A letöltéskor kapott szám – pl. <b>„(3)”</b> – <b>nem számít bele</b>, így a letöltött másolat ugyanazt a repót nyitja meg. Új név = új, külön repó. A listából át is válthatsz, vagy átmásolhatod ide egy másik repó tartalmát.</p>'+
+    '<input id="rpId" spellcheck="false">'+
+    '<div class="lst" id="rpList"><div class="row"><span class="n">Repók keresése…</span></div></div>'+
+    '<div class="btns"><button class="cn" id="rpCancel">MÉGSE</button><button class="df" id="rpDef" title="Vissza a fájlnévből számolt alap névre">ALAP: '+jEsc(NR.defLabel)+'</button><button class="ok" id="rpOk">BEÁLLÍT</button></div></div>';
+  document.body.appendChild(ov);
+  const inp=ov.querySelector('#rpId');inp.value=REPO_ID;
+  const close=()=>{try{ov.remove();}catch(e){}};
+  const setId=id=>{
+    id=String(id||'').trim().replace(/[\\\/:*?"<>|]+/g,'_').replace(/\.html?$/i,'').slice(0,80);
+    if(!id){inp.focus();return;}
+    if(id===REPO_ID){close();return;}
+    if(!NR.mapKey||!NR.rawLS){alert('Itt nem állítható (nincs fájlnév).');return;}
+    try{ if(id===NR.defLabel) NR.rawLS.removeItem(NR.mapKey); else NR.rawLS.setItem(NR.mapKey,id); }catch(e){alert('Nem sikerült menteni a beállítást.');return;}
+    saveLS();
+    Promise.resolve(_dirty?saveDB():null).finally(()=>location.reload());
+  };
+  ov.querySelector('#rpCancel').onclick=close;
+  ov.querySelector('#rpOk').onclick=()=>setId(inp.value);
+  ov.querySelector('#rpDef').onclick=()=>setId(NR.defLabel);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter') setId(inp.value);if(e.key==='Escape') close();});
+  ov.addEventListener('mousedown',e=>{if(e.target===ov) close();});
+  setTimeout(()=>{inp.focus();inp.select();},30);
+  await _initP;
+  const stores=await listRepoStores();
+  const lst=ov.querySelector('#rpList');
+  if(!stores.length){lst.innerHTML='<div class="row"><span class="n">Nincs más mentett repó.</span></div>';return;}
+  lst.innerHTML=stores.map((r,i)=>{const cur=r.label===REPO_ID;return '<div class="row'+(cur?' cur':'')+'"><span class="n">'+jEsc(r.label)+(cur?'  ◀ ez':'')+'</span><span class="c">('+(cur?projects.length:r.count)+' db)</span>'+
+    (!cur?'<button data-a="sw" data-i="'+i+'">VÁLTÁS</button>':'')+
+    (!cur&&r.count?'<button class="cp" data-a="cp" data-i="'+i+'">ÁTMÁSOL IDE</button>':'')+'</div>';}).join('');
+  lst.onclick=async e=>{
+    const bt=e.target.closest('button');if(!bt) return;const r=stores[+bt.dataset.i];
+    if(bt.dataset.a==='sw') return setId(r.label);
+    if(!confirm('"'+r.label+'" '+r.count+' projektje átmásolódik ide ("'+REPO_ID+'").\nA forrás érintetlen marad, a meglévőket nem duplázza. Mehet?')) return;
+    const res=addItems(r.items.map(x=>Object.assign({},x)));render();await saveDB();
+    alert('Átmásolva: '+res.added+' projekt'+(res.skipped?' ('+res.skipped+' már megvolt)':'')+'.');close();
+  };
+}
 function hardResetGitHub(){
   resetAll();
 }
@@ -1521,6 +1825,7 @@ function hardResetGitHub(){
 
 document.addEventListener('DOMContentLoaded', function(){
   loadLS(); render();
+  try{const b=document.getElementById('repoBadge');if(b){b.textContent='🗂 REPO: '+REPO_ID+' ✏️';b.title='Repó név: '+REPO_ID+'\nFájl: '+REPO_FILE+'\nKattints a kézi beállításhoz / váltáshoz';}}catch(e){}
   _initP=initStore().catch(function(e){ console.warn('initStore', e); });
 
   // Auto mentés - csak ha változott valami
