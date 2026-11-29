@@ -11,10 +11,20 @@
     return n.trim()}
   var rls0=null;try{rls0=window.localStorage}catch(e){}
   try{var w=window,pid=null;try{if(w.parent&&w.parent!==w&&w.parent.__SEPID)pid=w.parent.__SEPID}catch(e){}
-    if(pid)ID=pid;else{try{if(location.protocol!=="about:"&&location.protocol!=="blob:"&&location.protocol!=="data:")RAWF=decodeURIComponent((location.pathname||"").split("/").pop()||"")}catch(e){}
-      DEFLABEL=norm(RAWF);LABEL=DEFLABEL;
-      if(DEFLABEL){MAPKEY="NEONREPO_MAP@"+DEFLABEL;try{var mv=rls0&&rls0.getItem(MAPKEY);if(mv&&String(mv).trim())LABEL=String(mv).trim()}catch(e){}}
-      ID=BASE+(LABEL?"@"+LABEL+".html":"")}
+    if(pid)ID=pid;else{
+      var segs=[],okp=false;
+      try{okp=location.protocol!=="about:"&&location.protocol!=="blob:"&&location.protocol!=="data:";if(okp){segs=decodeURIComponent(location.pathname||"").split("/").filter(Boolean);RAWF=(location.pathname||"").slice(-1)==="/"?"":(segs[segs.length-1]||"")}}catch(e){}
+      /* ha nincs fájlnév a címben (pl. GitHub Pages: .../mappa/), az alap tár marad (régi mentések megmaradnak), a név pedig a mappából jön */
+      var NOFILE=!RAWF;
+      DEFLABEL=NOFILE?(norm(segs[segs.length-1]||"")||(okp?location.hostname:"")||"repo"):norm(RAWF);
+      LABEL=DEFLABEL;
+      var ctx=NOFILE?("dir:"+(okp?location.host:"")+"/"+segs.join("/")):DEFLABEL;
+      MAPKEY="NEONREPO_MAP@"+ctx;
+      var mv="";try{mv=rls0&&rls0.getItem(MAPKEY);mv=mv?String(mv).trim():""}catch(e){}
+      if(mv==="#"){ID=BASE;LABEL=NOFILE?DEFLABEL:"alap";}
+      else if(mv){LABEL=mv;ID=BASE+"@"+mv+".html";}
+      else ID=NOFILE?BASE:(BASE+(DEFLABEL?"@"+DEFLABEL+".html":""));
+      w.__NEONREPO_NOFILE=NOFILE;}
     w.__SEPID=ID}catch(e){}
   var P="["+ID+"]::",ls=null,mem={};
   try{ls=window.localStorage;ls.getItem("__t")}catch(e){ls=null}
@@ -26,7 +36,7 @@
     key:function(i){var a=ls?ks().map(function(k){return k.slice(P.length)}):Object.keys(mem);return a[i]!==undefined?a[i]:null},
     get length(){return ks().length}};
   try{Object.defineProperty(window,"localStorage",{value:w2,configurable:true})}catch(e){}
-  try{window.__NEONREPO={id:ID,base:BASE,label:LABEL||DEFLABEL||"repo",defLabel:DEFLABEL||"repo",file:RAWF,mapKey:MAPKEY,rawLS:ls,rawIDB:window.indexedDB,sfx:"__"+ID}}catch(e){}
+  try{window.__NEONREPO={id:ID,base:BASE,label:LABEL||DEFLABEL||"repo",defLabel:DEFLABEL||"repo",file:RAWF,mapKey:MAPKEY,noFile:!!window.__NEONREPO_NOFILE,isBase:ID===BASE,rawLS:ls,rawIDB:window.indexedDB,sfx:"__"+ID}}catch(e){}
   try{var idb=window.indexedDB;if(idb){var sfx="__"+ID;
     Object.defineProperty(window,"indexedDB",{value:{
       open:function(n,v){return idb.open(n+sfx,v)},
@@ -1747,16 +1757,17 @@ async function listRepoStores(){
   if(!NR.rawIDB||!NR.rawIDB.databases) return [];
   let l=[];try{l=await NR.rawIDB.databases();}catch(e){return [];}
   for(const x of l){
-    const m=String(x.name||'').match(/^(NeonRepoV[56]_[^_].*?)__NEONREPO2026@(.+?)(?:\.html?)?$/i);
+    const m=String(x.name||'').match(/^(NeonRepoV[56]_[^_].*?)__NEONREPO2026(?:@(.+?)(?:\.html?)?)?$/i);
     if(!m) continue;
-    const label=m[2];
+    const label=m[2]!==undefined?m[2]:'#';
     const d=await rawIdbOpen(x.name);let items=[];
     if(d){items=await rawGetAll(d);try{d.close();}catch(e){}}
     const g=groups[label]||(groups[label]={label:label,dbs:[],items:[]});
     g.dbs.push(x.name);items.forEach(it=>g.items.push(it));
   }
   return Object.values(groups).map(g=>{const k=new Set();g.items=g.items.map(toItem).filter(Boolean).filter(it=>{const kk=jItemKey(it);if(k.has(kk))return false;k.add(kk);return true;});g.count=g.items.length;return g;})
-    .sort((a,b)=>(a.label===REPO_ID?-1:b.label===REPO_ID?1:0)||b.count-a.count);
+    .map(g=>{g.cur=(g.label==='#')?!!NR.isBase:(!NR.isBase&&g.label===REPO_ID);g.title=g.label==='#'?(NR.noFile?NR.defLabel+' (alap)':'ALAP tár (mappa / GitHub cím)'):g.label;return g;})
+    .sort((a,b)=>(a.cur?-1:b.cur?1:0)||b.count-a.count);
 }
 async function openRepoPicker(){
   if(document.getElementById('rpOv')) return;
@@ -1789,11 +1800,11 @@ async function openRepoPicker(){
   const inp=ov.querySelector('#rpId');inp.value=REPO_ID;
   const close=()=>{try{ov.remove();}catch(e){}};
   const setId=id=>{
-    id=String(id||'').trim().replace(/[\\\/:*?"<>|]+/g,'_').replace(/\.html?$/i,'').slice(0,80);
+    if(id!=='#') id=String(id||'').trim().replace(/[\\\/:*?"<>|#]+/g,'_').replace(/\.html?$/i,'').slice(0,80);
     if(!id){inp.focus();return;}
-    if(id===REPO_ID){close();return;}
-    if(!NR.mapKey||!NR.rawLS){alert('Itt nem állítható (nincs fájlnév).');return;}
-    try{ if(id===NR.defLabel) NR.rawLS.removeItem(NR.mapKey); else NR.rawLS.setItem(NR.mapKey,id); }catch(e){alert('Nem sikerült menteni a beállítást.');return;}
+    if((id==='#'&&NR.isBase)||(id!=='#'&&id===REPO_ID&&!(NR.isBase&&!NR.noFile))){close();return;}
+    if(!NR.rawLS){alert('A böngésző nem engedi a beállítás mentését.');return;}
+    try{ if(id===NR.defLabel||id==='#') NR.rawLS.removeItem(NR.mapKey); else NR.rawLS.setItem(NR.mapKey,id); }catch(e){alert('Nem sikerült menteni a beállítást.');return;}
     saveLS();
     Promise.resolve(_dirty?saveDB():null).finally(()=>location.reload());
   };
@@ -1806,14 +1817,14 @@ async function openRepoPicker(){
   await _initP;
   const stores=await listRepoStores();
   const lst=ov.querySelector('#rpList');
-  if(!stores.length){lst.innerHTML='<div class="row"><span class="n">Nincs más mentett repó.</span></div>';return;}
-  lst.innerHTML=stores.map((r,i)=>{const cur=r.label===REPO_ID;return '<div class="row'+(cur?' cur':'')+'"><span class="n">'+jEsc(r.label)+(cur?'  ◀ ez':'')+'</span><span class="c">('+(cur?projects.length:r.count)+' db)</span>'+
+  if(!stores.some(r=>r.cur)) stores.unshift({label:REPO_ID,title:REPO_ID,cur:true,count:projects.length,items:[]});
+  lst.innerHTML=stores.map((r,i)=>{const cur=r.cur;return '<div class="row'+(cur?' cur':'')+'"><span class="n">'+jEsc(r.title)+(cur?'  ◀ ez':'')+'</span><span class="c">('+(cur?projects.length:r.count)+' db)</span>'+
     (!cur?'<button data-a="sw" data-i="'+i+'">VÁLTÁS</button>':'')+
     (!cur&&r.count?'<button class="cp" data-a="cp" data-i="'+i+'">ÁTMÁSOL IDE</button>':'')+'</div>';}).join('');
   lst.onclick=async e=>{
     const bt=e.target.closest('button');if(!bt) return;const r=stores[+bt.dataset.i];
     if(bt.dataset.a==='sw') return setId(r.label);
-    if(!confirm('"'+r.label+'" '+r.count+' projektje átmásolódik ide ("'+REPO_ID+'").\nA forrás érintetlen marad, a meglévőket nem duplázza. Mehet?')) return;
+    if(!confirm('"'+r.title+'" '+r.count+' projektje átmásolódik ide ("'+REPO_ID+'").\nA forrás érintetlen marad, a meglévőket nem duplázza. Mehet?')) return;
     const res=addItems(r.items.map(x=>Object.assign({},x)));render();await saveDB();
     alert('Átmásolva: '+res.added+' projekt'+(res.skipped?' ('+res.skipped+' már megvolt)':'')+'.');close();
   };
