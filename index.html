@@ -179,8 +179,13 @@ html,body{width:100vw;height:100vh;background:#000!important;margin:0!important;
 .rgb-hex-row{display:flex;gap:8px;align-items:center;margin-bottom:14px}
 .rgb-hex-input{flex:1;background:#111;border:2px solid #333;color:#fff;padding:8px 10px;border-radius:6px;font-family:monospace;font-weight:700;letter-spacing:1px;text-transform:uppercase}
 .rgb-hex-input:focus{border-color:#ff00ff;outline:none;box-shadow:0 0 10px #ff00ff44}
-.rgb-actions{display:flex;gap:8px}
+.rgb-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn-rgb-cancel{flex:1;background:#222;border:1px solid #444;color:#aaa;padding:10px;border-radius:6px;font-weight:700;cursor:pointer}
+.btn-rgb-savecol{flex:2;background:#00f6ff;border:2px solid #00f6ff;color:#000;padding:10px;border-radius:6px;font-weight:900;cursor:pointer;letter-spacing:0.5px;box-shadow:0 0 15px #00f6ff66}
+.custom-dot-wrap{position:relative;display:inline-flex}
+.custom-dot{border-color:#fff8 !important}
+.custom-dot-del{position:absolute;top:-7px;right:-7px;width:15px;height:15px;border-radius:50%;background:#300;border:1px solid #f33;color:#f66;font-size:9px;line-height:13px;text-align:center;cursor:pointer;font-weight:900;display:none;z-index:2}
+.custom-dot-wrap:hover .custom-dot-del{display:block}
 .btn-rgb-apply{flex:2;background:#ff00ff;border:2px solid #ff00ff;color:#000;padding:10px;border-radius:6px;font-weight:900;cursor:pointer;letter-spacing:0.5px;box-shadow:0 0 15px #ff00ff44}
 .btn-rgb-apply:hover{background:#ff44ff;box-shadow:0 0 25px #ff00ff}
 .rgb-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -383,6 +388,7 @@ body{display:flex !important;flex-direction:column !important}
 <div class="rgb-actions">
 <button class="btn-rgb-cancel" onclick="closeRgbEditor()">MÉGSE</button>
 <button class="btn-rgb-apply" onclick="applyRgbColor()">✓ ALKALMAZÁS NÉV SZÍNEKÉNT</button>
+<button class="btn-rgb-savecol" onclick="saveRgbToColors()" title="A kikevert szín bekerül a színek közé (megmarad újratöltés után is)">💾 MENTÉS A SZÍNEK KÖZÉ</button>
 </div>
 </div>
 </div>
@@ -445,6 +451,7 @@ body{display:flex !important;flex-direction:column !important}
 <div class="rgb-actions">
 <button class="btn-rgb-cancel" onclick="closeRgbEditor()">MÉGSE</button>
 <button class="btn-rgb-apply" onclick="applyRgbColor()">✓ ALKALMAZÁS NÉV SZÍNEKÉNT</button>
+<button class="btn-rgb-savecol" onclick="saveRgbToColors()" title="A kikevert szín bekerül a színek közé (megmarad újratöltés után is)">💾 MENTÉS A SZÍNEK KÖZÉ</button>
 </div>
 </div>
 </div>
@@ -928,7 +935,52 @@ function jStamp(){
 }
 
 
-let PALETTE_8=['#ffffff','#ff8b00','#ff00ff','#ffff00','#00ff00','#0000ff','#ff0000','#00ffff'];
+const BASE_PALETTE=['#ffffff','#ff8b00','#ff00ff','#ffff00','#00ff00','#0000ff','#ff0000','#00ffff'];
+/* ===== SAJÁT SZÍNEK: az RGB editorban kikevert színek elmenthetők a színek közé (repónként) ===== */
+const LS_CUSTOM_COLORS='neon_custom_colors';
+let customColors=[];
+try{ const cc=JSON.parse(localStorage.getItem(LS_CUSTOM_COLORS)||'[]'); if(Array.isArray(cc)) customColors=cc.filter(x=>/^#[0-9a-f]{6}$/i.test(x)).map(x=>x.toLowerCase()); }catch(e){}
+let PALETTE_8=BASE_PALETTE.concat(customColors.filter(c=>BASE_PALETTE.indexOf(c)<0));
+function saveCustomColors(){ try{ localStorage.setItem(LS_CUSTOM_COLORS, JSON.stringify(customColors)); }catch(e){} PALETTE_8=BASE_PALETTE.concat(customColors.filter(c=>BASE_PALETTE.indexOf(c)<0)); }
+function renderCustomDots(){
+  const bar=document.querySelector('.color-bar');const btn=document.querySelector('.btn-rgb-editor');
+  if(!bar||!btn) return;
+  bar.querySelectorAll('.custom-dot-wrap').forEach(n=>n.remove());
+  const tmp=document.getElementById('customColorDot');if(tmp&&customColors.indexOf(String(tmp.dataset.color||'').toLowerCase())>=0) tmp.remove();
+  customColors.forEach(function(hex){
+    if(BASE_PALETTE.indexOf(hex)>=0) return;
+    const w=document.createElement('span');w.className='custom-dot-wrap';
+    const d=document.createElement('div');d.className='color-dot custom-dot'+(String(currentColor).toLowerCase()===hex?' active':'');
+    d.style.background=hex;d.style.boxShadow='0 0 8px '+hex;d.dataset.color=hex;d.title='Saját szín: '+hex.toUpperCase()+(colorLabels[hex]?' – '+colorLabels[hex]:'')+'\n(jobb klikk vagy ✕: törlés a színek közül)';
+    d.onclick=function(){ setColor(hex,d); };
+    const x=document.createElement('span');x.className='custom-dot-del';x.textContent='✕';x.title='Törlés a saját színek közül';
+    const del=function(ev){ev.preventDefault();ev.stopPropagation();
+      const used=projects.filter(p=>String(p.color).toLowerCase()===hex).length;
+      if(!confirm('Törlöd a saját színt: '+hex.toUpperCase()+'?'+(used?'\n('+used+' projekt ezt használja – azok megtartják a színüket.)':''))) return;
+      customColors=customColors.filter(c=>c!==hex);saveCustomColors();if(colorFilter===hex) colorFilter=null;renderCustomDots();render();};
+    x.onclick=del;d.oncontextmenu=del;
+    w.appendChild(d);w.appendChild(x);bar.insertBefore(w,btn);
+  });
+}
+function addCustomColor(hex){
+  hex=normHex(hex);
+  if(BASE_PALETTE.indexOf(hex)>=0){ return false; }
+  if(customColors.indexOf(hex)<0){ customColors.push(hex); saveCustomColors(); }
+  return true;
+}
+function saveRgbToColors(){
+  const hex=normHex(rgbToHex(currentRgb.r,currentRgb.g,currentRgb.b));
+  const isBase=BASE_PALETTE.indexOf(hex)>=0;
+  const isNew=!isBase&&customColors.indexOf(hex)<0;
+  if(!isBase) addCustomColor(hex);
+  const lab=prompt((isBase?'Ez már alapszín ('+hex.toUpperCase()+').':(isNew?'💾 Elmentve a színek közé: ':'Már a saját színek között van: ')+hex.toUpperCase())+'\nCímke (nem kötelező):', colorLabels[hex]||'');
+  if(lab!==null){ const v=lab.trim(); if(v) colorLabels[hex]=v; else delete colorLabels[hex]; saveColorLabels(); }
+  renderCustomDots();
+  const dot=document.querySelector('.color-dot[data-color="'+hex+'"]');
+  setColor(hex,dot);
+  render();
+  closeRgbEditor();
+}
 let colorFilter=null;
 let colorLabels={};
 try{ let s=localStorage.getItem('neon_color_labels'); if(s) colorLabels=JSON.parse(s); }catch(e){}
@@ -959,6 +1011,7 @@ function nearestPaletteColor(v){
 function renderColorLegend(){
   let box=document.getElementById('colorLegend');
   if(!box) return;
+  if(!document.querySelector('.custom-dot-wrap')&&customColors.length) renderCustomDots();
   box.innerHTML='';
   // FIX - DUPLA BADGE SOR
   PALETTE_8.forEach(function(hex){
@@ -1308,6 +1361,7 @@ function applyRgbColor(){
 function setColor(col,el){
   currentColor=col;
   document.querySelectorAll('.color-dot').forEach(function(d){ d.classList.remove('active'); });
+  if(!el){ try{ el=document.querySelector('.color-dot[data-color="'+String(col).toLowerCase()+'"]'); }catch(e){} }
   if(el) el.classList.add('active');
   localStorage.setItem(LS_COL, col);
   if(currentId){
